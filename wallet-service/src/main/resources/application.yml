@@ -1,0 +1,36 @@
+ spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:walletdb}
+    username: ${DB_USER:wallet_user}
+    password: ${DB_PASSWORD:wallet_pass}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: ${DB_CONN_TIMEOUT:30000}
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+    show-sql: ${JPA_SHOW_SQL:false}
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+wallet:
+  retry:
+    max-attempts: ${RETRY_MAX_ATTEMPTS:10}
+    initial-delay-ms: ${RETRY_INITIAL_DELAY_MS:50}
+    max-delay-ms: ${RETRY_MAX_DELAY_MS:500}

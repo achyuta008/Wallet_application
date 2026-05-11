@@ -1,0 +1,13 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+  liquibase:
+    enabled: true
+
+wallet:
+  retry:
+    max-attempts: 5
+    initial-delay-ms: 10
+    max-delay-ms: 50

@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: wallet-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB}
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  wallet-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wallet-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      # DataSource
+      DB_HOST:           postgres
+      DB_PORT:           5432
+      DB_NAME:           ${POSTGRES_DB}
+      DB_USER:           ${POSTGRES_USER}
+      DB_PASSWORD:       ${POSTGRES_PASSWORD}
+      # App tuning — all read from .env, no rebuild needed
+      SERVER_PORT:       8080
+      JPA_SHOW_SQL:      ${JPA_SHOW_SQL:-false}
+      DB_POOL_SIZE:      ${DB_POOL_SIZE:-20}
+      DB_POOL_MIN_IDLE:  ${DB_POOL_MIN_IDLE:-5}
+      DB_CONN_TIMEOUT:   ${DB_CONN_TIMEOUT:-30000}
+      RETRY_MAX_ATTEMPTS:    ${RETRY_MAX_ATTEMPTS:-10}
+      RETRY_INITIAL_DELAY_MS: ${RETRY_INITIAL_DELAY_MS:-50}
+      RETRY_MAX_DELAY_MS:    ${RETRY_MAX_DELAY_MS:-500}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
